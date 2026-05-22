@@ -97,7 +97,13 @@ jobs:
           commit: 'chore: release wdio-pw-driver'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # No NPM_TOKEN — Trusted Publishers (configured at
+          # https://www.npmjs.com/package/wdio-pw-driver/access) authenticates
+          # the publish via GitHub Actions OIDC. The `id-token: write`
+          # permission at the workflow level is what enables the OIDC token
+          # exchange; npm CLI auto-detects it. Adding NPM_TOKEN back would
+          # CONFLICT with OIDC auth (npm sees both, rejects with E404).
+          #
           # Force npm to attach provenance attestations on publish (SLSA).
           # changesets/action plumbs unknown env vars to npm publish.
           NPM_CONFIG_PROVENANCE: 'true'
