@@ -44,28 +44,23 @@ jobs:
         with:
           version: 9
 
-      - name: Setup Node 22
+      - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Node 24 ships with npm 11.x — required for npm Trusted
+          # Publishing OIDC token exchange (added in npm 11.5). Node 22
+          # ships with npm 10.x which falls through to empty _authToken
+          # and the registry returns E404. Tried `npm install -g
+          # npm@latest` from Node 22 first — runner toolcache had a
+          # half-installed npm 10 (missing promise-retry), so the
+          # self-upgrade itself failed. Switching to Node 24 avoids
+          # the whole upgrade dance.
+          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
           # Required for npm provenance — the publish step needs to know
           # which registry to attest against.
           registry-url: 'https://registry.npmjs.org'
-
-      # npm bundled with Node 22 is 10.x, which predates Trusted
-      # Publishing support (added in 11.5). Without this bump, the
-      # publish step falls through to an empty _authToken and the
-      # registry rejects with E404 even though the OIDC exchange would
-      # otherwise work. The `--global` flag persists for the rest of
-      # this job; subsequent `npm publish` calls use this version.
-      - name: Upgrade npm to >= 11.5 (required for Trusted Publishing)
-        # --force is needed because npm's in-place self-upgrade
-        # sometimes hits a half-installed dep tree (saw
-        # "Cannot find module 'promise-retry'" without it). Pin to
-        # ^11 so we don't surprise-upgrade past breaking changes.
-        run: npm install -g --force npm@^11
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
