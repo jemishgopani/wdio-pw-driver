@@ -54,6 +54,15 @@ jobs:
           # which registry to attest against.
           registry-url: 'https://registry.npmjs.org'
 
+      # npm bundled with Node 22 is 10.x, which predates Trusted
+      # Publishing support (added in 11.5). Without this bump, the
+      # publish step falls through to an empty _authToken and the
+      # registry rejects with E404 even though the OIDC exchange would
+      # otherwise work. The `--global` flag persists for the rest of
+      # this job; subsequent `npm publish` calls use this version.
+      - name: Upgrade npm to >= 11.5 (required for Trusted Publishing)
+        run: npm install -g npm@latest
+
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
