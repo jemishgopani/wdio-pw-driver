@@ -83,6 +83,13 @@ jobs:
       # Try to fetch the previous baseline. The first run on a branch
       # has nothing to compare against — bench/compare.ts handles that
       # gracefully (passes with a "no baseline" message).
+      #
+      # `workflow_conclusion: completed` (NOT `success`) so failed runs
+      # still serve as baselines for the next comparison. Otherwise a
+      # single noisy run that trips the threshold leaves us forever
+      # comparing against a (potentially outlier-fast) older successful
+      # baseline. The upload step below uses `if: always()`, so every
+      # completed run uploads its artifact regardless of pass/fail.
       - name: Download previous baseline
         id: download
         uses: dawidd6/action-download-artifact@v6
@@ -91,9 +98,8 @@ jobs:
           workflow: bench-nightly.yml
           name: bench-results
           path: bench/baseline
-          # Pull from the most recent successful run on main.
           branch: main
-          workflow_conclusion: success
+          workflow_conclusion: completed
 
       - name: Run benchmarks
         run: pnpm bench

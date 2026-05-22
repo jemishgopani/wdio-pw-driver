@@ -20,6 +20,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 const REGRESSION_THRESHOLD_PCT = 20
 const IMPROVEMENT_THRESHOLD_PCT = 10
 
+// Minimum absolute regression (ms) to count as a real regression.
+// At p95 < ~5ms, the absolute value is dominated by GH-runner noise
+// (single GC pause, neighbour-VM CPU contention) — a "50% regression"
+// from 1.5ms → 2.3ms is meaningless. We require BOTH a >REGRESSION_
+// THRESHOLD_PCT% increase AND a >MIN_ABS_REGRESSION_MS absolute
+// increase before flagging.
+const MIN_ABS_REGRESSION_MS = 1.0
+
 interface ScenarioStats {
   mean: number
   p50: number
@@ -57,10 +65,11 @@ function fmtPct(p: number): string {
   return `${sign}${p.toFixed(1)}%`
 }
 
-function badge(p: number): string {
-  if (p > REGRESSION_THRESHOLD_PCT) return '🔴 regressed'
-  if (p > 5) return '🟡 slower'
-  if (p < -IMPROVEMENT_THRESHOLD_PCT) return '🟢 faster'
+function badge(pctDelta: number, absDeltaMs: number): string {
+  if (pctDelta > REGRESSION_THRESHOLD_PCT && absDeltaMs > MIN_ABS_REGRESSION_MS) return '🔴 regressed'
+  if (pctDelta > REGRESSION_THRESHOLD_PCT) return '🟡 noisy'
+  if (pctDelta > 5) return '🟡 slower'
+  if (pctDelta < -IMPROVEMENT_THRESHOLD_PCT) return '🟢 faster'
   return '✅'
 }
 
@@ -108,8 +117,14 @@ function main() {
     const pP50 = pctChange(prev.stats.p50, cur.stats.p50)
     const pP95 = pctChange(prev.stats.p95, cur.stats.p95)
     const pMean = pctChange(prev.stats.mean, cur.stats.mean)
-    if (pP95 > REGRESSION_THRESHOLD_PCT) regressed = true
-    rows.push({ name: cur.name, pP50, pP95, pMean, note: badge(pP95) })
+    const absDeltaP95Ms = cur.stats.p95 - prev.stats.p95
+    // Real regression: percent AND absolute thresholds both exceeded.
+    // The absolute floor filters out noise on sub-5ms scenarios where
+    // single-digit ms swings register as huge percentages.
+    if (pP95 > REGRESSION_THRESHOLD_PCT && absDeltaP95Ms > MIN_ABS_REGRESSION_MS) {
+      regressed = true
+    }
+    rows.push({ name: cur.name, pP50, pP95, pMean, note: badge(pP95, absDeltaP95Ms) })
   }
 
   const lines: string[] = [
