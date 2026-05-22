@@ -51,16 +51,16 @@ jobs:
         example: [minimal, saucedemo]
         engine: [chromium]
         os: [ubuntu-latest]
-        node: [22]
+        node: [24]
         include:
           - example: saucedemo
             engine: firefox
             os: ubuntu-latest
-            node: 22
+            node: 24
           - example: saucedemo
             engine: webkit
             os: ubuntu-latest
-            node: 22
+            node: 24
     steps:
       - name: Checkout
         uses: actions/checkout@v4

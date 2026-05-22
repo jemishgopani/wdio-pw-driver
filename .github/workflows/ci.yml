@@ -22,7 +22,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        node: [20, 22]
+        # Test on min supported (20, per package.json engines >=18.20)
+        # and latest LTS (24). Skip 22 since Node 24 is now the primary
+        # version used everywhere else (matches release.yml + bench-
+        # nightly.yml + deploy-docs.yml + examples-nightly.yml).
+        node: [20, 24]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -118,7 +122,7 @@ jobs:
           version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
