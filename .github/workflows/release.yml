@@ -61,7 +61,11 @@ jobs:
       # otherwise work. The `--global` flag persists for the rest of
       # this job; subsequent `npm publish` calls use this version.
       - name: Upgrade npm to >= 11.5 (required for Trusted Publishing)
-        run: npm install -g npm@latest
+        # --force is needed because npm's in-place self-upgrade
+        # sometimes hits a half-installed dep tree (saw
+        # "Cannot find module 'promise-retry'" without it). Pin to
+        # ^11 so we don't surprise-upgrade past breaking changes.
+        run: npm install -g --force npm@^11
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
